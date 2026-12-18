@@ -107,4 +107,8 @@ require_once __DIR__ . '/rest/services/LearningVideoService.php';
 Flight::register('learning_video_service', 'LearningVideoService');
 require_once __DIR__ . '/rest/routes/LearningVideoRoute.php';
 
+require_once __DIR__ . '/rest/services/AuthService.php';
+Flight::register('auth_service', 'AuthService');
+require_once __DIR__ . '/rest/routes/AuthRoute.php';
+
 Flight::start();
