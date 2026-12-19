@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
 
 Flight::route('POST /auth/register', function () {
     $data = Flight::request()->data->getData();
@@ -11,3 +12,9 @@ Flight::route('POST /auth/login', function () {
 
     Flight::json(Flight::auth_service()->login($data), 200);
 });
+
+Flight::route('GET /auth/me', function () {
+    $user = Flight::user_service()->get_by_id(Flight::get('auth_user_id'));
+
+    Flight::json($user, 200);
+})->addMiddleware(new AuthMiddleware());

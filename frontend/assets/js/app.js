@@ -381,15 +381,60 @@ function getProfileFields() {
         </div>
     `).join("");
 }
+async function loadProfile() {
+    const fields = document.getElementById("profile-fields");
+    const token = sessionStorage.getItem("careerpath_token");
+
+    if (!token) {
+        window.location.hash = "#login";
+        return;
+    }
+
+    document.getElementById("profile-skills").closest(".card").classList.add("d-none");
+    fields.textContent = "Loading profile…";
+
+    try {
+        const url = new URL("../../../backend/auth/me", import.meta.url);
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+
+        if (response.status === 401) {
+            sessionStorage.removeItem("careerpath_token");
+            window.location.hash = "#login";
+            return;
+        }
+
+        if (!response.ok) {
+            fields.textContent = "Could not load your profile.";
+            return;
+        }
+
+        const user = await response.json();
+        document.getElementById("profile-name").textContent =
+            `${user.first_name} ${user.last_name}`;
+        document.getElementById("profile-initials").textContent =
+            `${user.first_name[0]}${user.last_name[0]}`.toUpperCase();
+
+        fields.replaceChildren();
+
+        for (const [label, value] of [
+            ["Email", user.email],
+            ["Experience", `${user.experience_years ?? 0} years`]
+        ]) {
+            const field = document.createElement("div");
+            field.className = "col-12 col-md-6";
+            field.textContent = `${label}: ${value}`;
+            fields.append(field);
+        }
+    } catch {
+        fields.textContent = "Could not connect to the server.";
+    }
+}
 
 function initializePage(currentPage) {
-    if (currentPage === "dashboard") {
-        document.getElementById("dashboard-career-levels").innerHTML =
-            getCareerLevelCards();
-        document.getElementById("dashboard-web-progress").innerHTML =
-            getProgressBar(65, "progress-purple", "Web development goal progress");
-        document.getElementById("dashboard-communication-progress").innerHTML =
-            getProgressBar(40, "progress-green", "Communication goal progress");
+    if (currentPage === "profile") {
+        loadProfile();
     }
 
     if (currentPage === "career-path") {
@@ -435,6 +480,7 @@ function initializePage(currentPage) {
     document.getElementById("register-form")
         ?.addEventListener("submit", handleRegisterSubmit);
 }
+
 
 function showProgressionForm() {
     const container = document.getElementById("progression-form-container");
@@ -656,11 +702,34 @@ function showGoalForm() {
         });
 }
 
-function handleLoginSubmit(event) {
+async function handleLoginSubmit(event) {
     event.preventDefault();
 
-    document.getElementById("login-message").textContent =
-        "Authentication will be implemented with the backend in a later milestone.";
+    const message = document.getElementById("login-message");
+    const email = document.getElementById("login-email").value.trim();
+    const password = document.getElementById("login-password").value;
+    const url = new URL("../../../backend/auth/login", import.meta.url);
+
+    message.textContent = "Logging in…";
+
+    try {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+            message.textContent = data.error || "Login failed.";
+            return;
+        }
+
+        sessionStorage.setItem("careerpath_token", data.token);
+        window.location.hash = "#profile";
+    } catch {
+        message.textContent = "Could not connect to the server.";
+    }
 }
 
 function handleRegisterSubmit(event) {
@@ -672,6 +741,7 @@ function handleRegisterSubmit(event) {
 
 document.getElementById("logout-button")
     ?.addEventListener("click", () => {
+        sessionStorage.removeItem("careerpath_token");
         window.location.hash = "#login";
     });
 
