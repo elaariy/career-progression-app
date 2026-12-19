@@ -732,11 +732,43 @@ async function handleLoginSubmit(event) {
     }
 }
 
-function handleRegisterSubmit(event) {
+async function handleRegisterSubmit(event) {
     event.preventDefault();
 
-    document.getElementById("register-message").textContent =
-        "Registration will be connected to the backend in a later milestone.";
+    const message = document.getElementById("register-message");
+    const button = event.currentTarget.querySelector('button[type="submit"]');
+    const url = new URL("../../../backend/auth/register", import.meta.url);
+
+    const payload = {
+        first_name: document.getElementById("register-first-name").value.trim(),
+        last_name: document.getElementById("register-last-name").value.trim(),
+        email: document.getElementById("register-email").value.trim(),
+        password: document.getElementById("register-password").value
+    };
+
+    button.disabled = true;
+    message.textContent = "Creating account…";
+
+    try {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+            message.textContent = data.error || "Registration failed.";
+            return;
+        }
+
+        sessionStorage.setItem("careerpath_token", data.token);
+        window.location.hash = "#profile";
+    } catch {
+        message.textContent = "Could not connect to the server.";
+    } finally {
+        button.disabled = false;
+    }
 }
 
 document.getElementById("logout-button")
