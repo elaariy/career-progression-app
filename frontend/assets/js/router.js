@@ -9,7 +9,13 @@ const routes = {
     profile: { title: "My Profile", view: "profile.html" },
     login: { title: "Log in", view: "login.html" },
     register: { title: "Create an account", view: "register.html" },
-    admin: { title: "Admin Panel", view: "admin-employees.html", adminOnly: true }
+    admin: { title: "Employees", view: "admin-employees.html", adminOnly: true },
+    "admin-dashboard": { title: "Admin Dashboard", view: "admin-section.html", adminOnly: true },
+    "admin-roles": { title: "Roles", view: "admin-section.html", adminOnly: true },
+    "admin-career-path": { title: "Career Path & Skills", view: "admin-section.html", adminOnly: true },
+    "admin-projects": { title: "Projects", view: "admin-section.html", adminOnly: true },
+    "admin-resources": { title: "Learning Resources", view: "admin-section.html", adminOnly: true },
+    "admin-progression": { title: "Progression", view: "admin-section.html", adminOnly: true }
 };
 
 export function initRouter({ app, pageTitle, navLinks, onPageLoaded }) {
