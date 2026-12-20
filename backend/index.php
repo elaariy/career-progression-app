@@ -3,6 +3,7 @@
 require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/utils/exceptions.php';
 require_once __DIR__ . '/middleware/RequestLogMiddleware.php';
+require_once __DIR__ . '/middleware/ErrorMiddleware.php';
 
 $requestLogger = new RequestLogMiddleware();
 
@@ -10,32 +11,10 @@ Flight::before('start', function () use ($requestLogger) {
     $requestLogger->before();
 });
 
-Flight::map('error', function (Throwable $e) {
-    if ($e instanceof HttpException) {
-        $status = $e->get_status();
-        $message = $e->getMessage();
-    } else {
-        error_log((string) $e);
-        $status = 500;
-        $message = 'Something went wrong on the server.';
-    }
+$errorHandler = new ErrorMiddleware();
 
-    Flight::response()
-        ->clearBody()
-        ->status($status)
-        ->header('Content-Type', 'application/json')
-        ->write(json_encode(['error' => $message]))
-        ->send();
-});
-
-Flight::map('notFound', function () {
-    Flight::response()
-        ->clearBody()
-        ->status(404)
-        ->header('Content-Type', 'application/json')
-        ->write(json_encode(['error' => 'Endpoint not found.']))
-        ->send();
-});
+Flight::map('error', [$errorHandler, 'handle']);
+Flight::map('notFound', [$errorHandler, 'not_found']);
 
 require_once __DIR__ . '/rest/services/SkillService.php';
 Flight::register('skill_service', 'SkillService');
