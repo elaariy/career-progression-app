@@ -1,3 +1,5 @@
+import { RestClient } from "./rest-client.js";
+
 const routes = {
     dashboard: { title: "Dashboard", view: "dashboard.html" },
     "career-path": { title: "Career Path", view: "career-path.html" },
@@ -6,7 +8,8 @@ const routes = {
     resources: { title: "Learning Resources", view: "resources.html" },
     profile: { title: "My Profile", view: "profile.html" },
     login: { title: "Log in", view: "login.html" },
-    register: { title: "Create an account", view: "register.html" }
+    register: { title: "Create an account", view: "register.html" },
+    admin: { title: "Admin Panel", view: "admin-employees.html", adminOnly: true }
 };
 
 export function initRouter({ app, pageTitle, navLinks, onPageLoaded }) {
@@ -18,8 +21,31 @@ export function initRouter({ app, pageTitle, navLinks, onPageLoaded }) {
         const route = routes[currentPage];
         const currentRenderId = ++renderId;
 
+        if (route.adminOnly) {
+            try {
+                const user = await RestClient.get("auth/me");
+                if (currentRenderId !== renderId) return;
+
+                if (!["admin", "cto", "techlead"].includes(user.role)) {
+                    window.location.hash = "#dashboard";
+                    return;
+                }
+            } catch (error) {
+                if (currentRenderId === renderId) {
+                    app.textContent = error.message;
+                }
+                return;
+            }
+        }
+
         const isAuthPage = currentPage === "login" || currentPage === "register";
         document.body.classList.toggle("auth-page", isAuthPage);
+
+        const isAdminPage = route.adminOnly === true;
+
+        document.getElementById("workspace-nav").classList.toggle("d-none", isAdminPage);
+        document.getElementById("admin-nav").classList.toggle("d-none", !isAdminPage);
+        document.getElementById("sidebar-section-label").textContent =isAdminPage ? "ADMINISTRATION" : "WORKSPACE";
 
         pageTitle.textContent = route.title;
         navLinks.forEach((link) => {

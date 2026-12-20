@@ -24,9 +24,9 @@
                 <span class="brand-icon">C</span>
                 <span>CareerPath</span>
             </a>
-            <p class="nav-label">WORKSPACE</p>
-            
-            <nav class="navigation" aria-label="Main navigation">
+            <p class="nav-label" id="sidebar-section-label">WORKSPACE</p>
+
+            <nav id="workspace-nav" class="navigation" aria-label="Main navigation">
                 <a href="#dashboard" class="nav-link active" data-page="dashboard">
                     <i class="bi bi-grid-1x2 me-2"></i>
                     Dashboard
@@ -57,6 +57,29 @@
                     My Profile
                 </a>
             </nav>
+            <nav id="admin-nav" class="navigation d-none" aria-label="Admin navigation">
+            <span class="nav-link disabled" aria-disabled="true">
+                <i class="bi bi-grid-1x2 me-2"></i> Admin Dashboard
+            </span>
+            <a href="#admin" class="nav-link" data-page="admin">
+                <i class="bi bi-people me-2"></i> Employees
+            </a>
+            <span class="nav-link disabled" aria-disabled="true">
+                <i class="bi bi-shield-lock me-2"></i> Roles
+            </span>
+            <span class="nav-link disabled" aria-disabled="true">
+                <i class="bi bi-diagram-3 me-2"></i> Career Path &amp; Skills
+            </span>
+            <span class="nav-link disabled" aria-disabled="true">
+                <i class="bi bi-kanban me-2"></i> Projects
+            </span>
+            <span class="nav-link disabled" aria-disabled="true">
+                <i class="bi bi-book me-2"></i> Learning Resources
+            </span>
+            <span class="nav-link disabled" aria-disabled="true">
+                <i class="bi bi-graph-up me-2"></i> Progression
+            </span>
+        </nav>
 
             <div class="sidebar-bottom">
                 <p class="sidebar-note">Small steps today.<br>Big progress tomorrow.</p>

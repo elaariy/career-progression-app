@@ -669,13 +669,16 @@ async function handleLoginSubmit(event) {
     const message = document.getElementById("login-message");
     const email = document.getElementById("login-email").value.trim();
     const password = document.getElementById("login-password").value;
+
     message.textContent = "Logging in…";
 
     try {
         const data = await RestClient.post("auth/login", { email, password });
-
         sessionStorage.setItem("careerpath_token", data.token);
-        window.location.hash = "#profile";
+
+        const user = await RestClient.get("auth/me");
+        const canOpenAdmin = ["admin", "cto", "techlead"].includes(user.role);
+        window.location.hash = canOpenAdmin ? "#admin" : "#profile";
     } catch (error) {
         message.textContent = error.message;
     }
