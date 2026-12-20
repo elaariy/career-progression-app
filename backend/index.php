@@ -1,8 +1,14 @@
 <?php
 
 require_once __DIR__ . '/vendor/autoload.php';
-
 require_once __DIR__ . '/utils/exceptions.php';
+require_once __DIR__ . '/middleware/RequestLogMiddleware.php';
+
+$requestLogger = new RequestLogMiddleware();
+
+Flight::before('start', function () use ($requestLogger) {
+    $requestLogger->before();
+});
 
 Flight::map('error', function (Throwable $e) {
     if ($e instanceof HttpException) {
