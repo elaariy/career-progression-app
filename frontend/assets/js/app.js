@@ -45,17 +45,6 @@ const completedSkills = [
     "Bootstrap"
 ];
 
-const profile = {
-    firstName: "Arijela",
-    lastName: "Dervisevic",
-    email: "arijela.dervisevic@stu.ibu.edu.ba",
-    role: "Backend Developer (FR3)",
-    experience: "0 years",
-    project: "No active project",
-    initials: "AD",
-    skills: ["HTML", "CSS", "JavaScript", "Bootstrap", "Git", "PHP"]
-};
-
 const goals = [
     {
         title: "Learn web development",
@@ -70,33 +59,6 @@ const goals = [
         progress: 40,
         target: "January 2027",
         color: "bg-success"
-    }
-];
-
-const skills = [
-    {
-        name: "HTML & CSS",
-        progress: 70,
-        level: "Intermediate",
-        color: "progress-purple"
-    },
-    {
-        name: "JavaScript",
-        progress: 40,
-        level: "Beginner",
-        color: "bg-success"
-    },
-    {
-        name: "PHP",
-        progress: 25,
-        level: "Beginner",
-        color: "bg-warning"
-    },
-    {
-        name: "Communication",
-        progress: 60,
-        level: "Intermediate",
-        color: "bg-info"
     }
 ];
 
@@ -416,23 +378,6 @@ function getResourceCards() {
     `).join("");
 }
 
-function getProfileFields() {
-    const fields = [
-        ["First Name", profile.firstName],
-        ["Last Name", profile.lastName],
-        ["Email", profile.email],
-        ["Current Role", profile.role],
-        ["Experience", profile.experience],
-        ["Active Project", profile.project]
-    ];
-
-    return fields.map(([label, value]) => `
-        <div class="col-12 col-md-6">
-            <p class="text-secondary small mb-1">${label}</p>
-            <p class="fw-semibold mb-0 text-break">${value}</p>
-        </div>
-    `).join("");
-}
 async function loadProfile() {
     const fields = document.getElementById("profile-fields");
     document.getElementById("profile-skills").closest(".card").classList.add("d-none");
@@ -489,20 +434,6 @@ function initializePage(currentPage) {
     if (currentPage === "resources") {
         document.getElementById("resources-list").innerHTML = getResourceCards();
         LearningVideoSearch();
-    }
-
-    if (currentPage === "profile") {
-        document.getElementById("profile-fields").innerHTML = getProfileFields();
-        document.getElementById("profile-initials").textContent = profile.initials;
-        document.getElementById("profile-name").textContent =
-            `${profile.firstName} ${profile.lastName}`;
-        document.getElementById("profile-skills").innerHTML = profile.skills.map((skill) => `
-            <div class="col-12 col-sm-6 col-lg-4">
-                <div class="rounded-3 p-3 text-center profile-skill">
-                    <span class="fw-semibold">${skill}</span>
-                </div>
-            </div>
-        `).join("");
     }
 
     document.getElementById("login-form")
