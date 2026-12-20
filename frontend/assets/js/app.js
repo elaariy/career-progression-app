@@ -406,53 +406,494 @@ async function loadProfile() {
         fields.textContent = error.message;
     }
 }
-//need to load all employees
+//admin functions employees
+const adminGroups = {
+    admin: ["users", "user-skills", "user-resources"],
+    "admin-roles": ["roles"],
+    "admin-career-path": ["career-types", "positions", "levels", "level-positions", "skills", "level-skills"],
+    "admin-projects": ["projects", "project-users"],
+    "admin-resources": ["resources"],
+    "admin-progression": ["career-progressions", "progression-requests", "progression-comments"]
+};
 
-async function loadAdminEmployees() {
-    const search = document.getElementById("employee-search");
-    const list = document.getElementById("employees-list");
-    const message = document.getElementById("employees-message");
+const adminField = (name, label, options = {}) => ({
+    name, label, kind: "text", required: true, ...options
+});
+const adminReference = (name, label, source, options = {}) =>
+    adminField(name, label, { kind: "reference", source, ...options });
+const adminNotes = (name, label, required = false) =>
+    adminField(name, label, { kind: "textarea", required });
+const adminNumber = (name, label, max) =>
+    adminField(name, label, { kind: "number", min: 0, max, initial: 0 });
+const adminFlag = (name, label, initial, labels) =>
+    adminField(name, label, { kind: "flag", initial, labels });
+const adminDate = (name, label, required = false) =>
+    adminField(name, label, { kind: "date", required });
+const adminTimestamp = (name, label, omitOnCreate = true) =>
+    adminField(name, label, { kind: "datetime-local", required: false, omitOnCreate });
+const adminDescription = adminNotes("description", "Description");
+const adminUser = adminReference("user_id", "Employee", "users");
+const adminLevelPosition = adminReference("level_position_id", "Position and level", "level-positions");
 
-    message.textContent = "Loading employees…";
+const adminEntities = {
+    users: {
+        title: "Employees", singular: "Employee",
+        label: (row) => `${row.first_name} ${row.last_name} (${row.email})`,
+        fields: [
+            adminField("first_name", "First name", { maxLength: 100 }),
+            adminField("last_name", "Last name", { maxLength: 100 }),
+            adminField("email", "Email", { kind: "email", maxLength: 255 }),
+            adminField("password", "Password", { kind: "password", minLength: 8 }),
+            adminReference("role_id", "Role", "roles"),
+            adminReference("career_type_id", "Career type", "career-types", { requiredOnCreate: true, required: false }),
+            adminReference("current_level_position_id", "Position and level", "level-positions",
+                { requiredOnCreate: true, required: false, filterByCareerType: true }),
+            adminNumber("experience_years", "Years of experience"),
+            adminFlag("is_active", "Status", 1, ["Inactive", "Active"])
+        ]
+    },
+    roles: {
+        title: "Roles", singular: "Role",
+        fields: [adminField("name", "Name", { maxLength: 50 }), adminDescription]
+    },
+    "career-types": {
+        title: "Career types", singular: "Career type",
+        fields: [adminField("name", "Name", { maxLength: 100 }), adminDescription]
+    },
+    positions: {
+        title: "Positions", singular: "Position",
+        fields: [adminField("name", "Name", { maxLength: 100 }),
+            adminReference("career_type_id", "Career type", "career-types"), adminDescription]
+    },
+    levels: {
+        title: "Levels", singular: "Level",
+        fields: [adminField("name", "Name", { maxLength: 50 }),
+            adminField("level_code", "Code", { maxLength: 10 }), adminDescription]
+    },
+    "level-positions": {
+        title: "Position levels", singular: "Position level",
+        label: (row, catalogs) =>
+            `${adminRecordName("positions", row.position_id, catalogs)} — ${adminRecordName("levels", row.level_id, catalogs)}`,
+        fields: [adminReference("position_id", "Position", "positions"),
+            adminReference("level_id", "Level", "levels")]
+    },
+    skills: {
+        title: "Skills", singular: "Skill",
+        fields: [adminField("name", "Name", { maxLength: 150 }), adminDescription]
+    },
+    "level-skills": {
+        title: "Level skills", singular: "Level skill",
+        fields: [adminReference("level_id", "Level", "levels"), adminReference("skill_id", "Skill", "skills")]
+    },
+    resources: {
+        title: "Learning resources", singular: "Resource",
+        fields: [adminField("title", "Title", { maxLength: 200 }), adminDescription,
+            adminField("url", "URL", { kind: "url", required: false, maxLength: 500 })]
+    },
+    "user-skills": {
+        title: "Employee skills", singular: "Employee skill",
+        fields: [adminUser, adminReference("skill_id", "Skill", "skills"),
+            adminNumber("progress_percent", "Progress (%)", 100),
+            adminFlag("is_completed", "Completed", 0, ["No", "Yes"]),
+            adminTimestamp("last_updated_at", "Last update", false)]
+    },
+    "user-resources": {
+        title: "Employee resources", singular: "Employee resource",
+        fields: [adminUser, adminReference("resource_id", "Resource", "resources"),
+            adminTimestamp("saved_at", "Saved at")]
+    },
+    projects: {
+        title: "Projects", singular: "Project",
+        fields: [adminField("name", "Name", { maxLength: 200 }), adminDescription,
+            adminDate("start_date", "Start date"), adminDate("end_date", "End date"),
+            adminField("status", "Status", { maxLength: 30, initial: "planned" })]
+    },
+    "project-users": {
+        title: "Project members", singular: "Project member",
+        fields: [adminReference("project_id", "Project", "projects"), adminUser,
+            adminTimestamp("joined_at", "Joined at")]
+    },
+    "career-progressions": {
+        title: "Career history", singular: "Career record",
+        fields: [adminUser, adminLevelPosition, adminDate("start_date", "Start date", true),
+            adminDate("end_date", "End date"), adminNotes("notes", "Notes")]
+    },
+    "progression-requests": {
+        title: "Progression requests", singular: "Progression request",
+        label: (row, catalogs) => `#${row.id} — ${adminRecordName("users", row.user_id, catalogs)}`,
+        fields: [adminUser, adminReference("from_level_position_id", "From position and level", "level-positions"),
+            adminReference("to_level_position_id", "To position and level", "level-positions"),
+            adminField("status", "Status", { maxLength: 20, initial: "pending" }),
+            adminNotes("reason", "Reason"), adminTimestamp("requested_at", "Requested at"),
+            adminReference("reviewed_by", "Reviewed by", "users", { required: false }),
+            adminTimestamp("reviewed_at", "Reviewed at", false)]
+    },
+    "progression-comments": {
+        title: "Progression comments", singular: "Progression comment",
+        fields: [adminReference("progression_request_id", "Progression request", "progression-requests"),
+            adminUser, adminNotes("comment", "Comment", true)]
+    }
+};
 
+function adminRecordName(endpoint, id, catalogs) {
+    if (id === null || id === undefined || id === "") return "—";
+    const row = catalogs.get(endpoint)?.get(String(id));
+    if (!row) return `#${id}`;
+    return adminEntities[endpoint].label?.(row, catalogs) ?? row.name ?? row.title ?? `#${id}`;
+}
+
+function adminButton(label, handler, className = "btn-outline-primary") {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `btn btn-sm ${className}`;
+    button.textContent = label;
+    button.addEventListener("click", handler);
+    return button;
+}
+
+async function loadAdminManagement(page) {
+    const root = document.getElementById("admin-overview");
+    const panel = document.getElementById("admin-records");
+    const tabs = document.getElementById("admin-entity-tabs");
+    const status = document.getElementById("admin-status");
+
+    status.textContent = "Loading…";
     try {
-        const employees = await RestClient.get("users");
+        const viewer = await RestClient.get("auth/me");
+        if (!root.isConnected) return;
 
-        function renderEmployees() {
-            const query = search.value.trim().toLowerCase();
-            list.replaceChildren();
+        if (page === "admin-dashboard") {
+            root.hidden = false;
+            const summaries = [
+                ["users", "Employees"], ["projects", "Projects"],
+                ["skills", "Skills"], ["progression-requests", "Progression requests"]
+            ];
+            const results = await Promise.allSettled(summaries.map(([path]) => RestClient.get(path)));
+            if (!root.isConnected) return;
 
-            for (const employee of employees) {
-                const name = `${employee.first_name} ${employee.last_name}`;
-                const searchableText = `${name} ${employee.email}`.toLowerCase();
-
-                if (!searchableText.includes(query)) continue;
-
-                const row = list.insertRow();
-                row.insertCell().textContent = name;
-                row.insertCell().textContent = employee.email;
-                row.insertCell().textContent = `${employee.experience_years ?? 0} years`;
-                row.insertCell().textContent =
-                    Number(employee.is_active) === 1 ? "Active" : "Inactive";
+            for (const [index, result] of results.entries()) {
+                const column = document.createElement("div");
+                column.className = "col-12 col-sm-6 col-xl-3";
+                const box = document.createElement("div");
+                box.className = "border rounded-3 p-3 h-100";
+                const title = document.createElement("h2");
+                title.className = "h6";
+                title.textContent = summaries[index][1];
+                const count = document.createElement("p");
+                count.className = "mb-0 fw-bold";
+                count.textContent = result.status === "fulfilled" ? result.value.length : "Unavailable";
+                box.append(title, count);
+                column.append(box);
+                root.append(column);
             }
-
-            message.textContent = list.rows.length ? "" : "No employees found.";
+            status.textContent = "";
+            return;
         }
 
-        search.disabled = false;
-        search.addEventListener("input", renderEmployees);
-        renderEmployees();
+        const group = adminGroups[page];
+        if (!group) return;
+        const canManage = viewer.role === "admin";
+        const show = createAdminRecords(panel, status, canManage);
+
+        for (const endpoint of group) {
+            const button = adminButton(adminEntities[endpoint].title, () => {
+                for (const item of tabs.children) item.classList.toggle("active", item === button);
+                show(endpoint);
+            }, "btn-outline-primary");
+            tabs.append(button);
+        }
+        if (group.length === 1) tabs.hidden = true;
+        tabs.firstElementChild.click();
     } catch (error) {
-        message.textContent = error.message;
+        status.textContent = error.message;
     }
 }
 
+function createAdminRecords(panel, status, canManage) {
+    const title = document.getElementById("admin-entity-title");
+    const search = document.getElementById("admin-search");
+    const head = document.getElementById("admin-head");
+    const body = document.getElementById("admin-body");
+    const add = document.getElementById("admin-add");
+    const openEditor = createAdminEditor();
+    let requestId = 0;
+    let current = null;
+
+    function render() {
+        if (!current) return;
+
+        const { rows, columns, catalogs } = current;
+        const query = search.value.trim().toLowerCase();
+        body.replaceChildren();
+
+        for (const record of rows) {
+            const values = columns.map((field) => {
+                const value = record[field.name];
+                if (field.kind === "reference") return adminRecordName(field.source, value, catalogs);
+                if (field.kind === "flag" && value != null) return field.labels[Number(value)] ?? value;
+                return value ?? "—";
+            });
+            if (query && !values.join(" ").toLowerCase().includes(query)) continue;
+
+            const row = body.insertRow();
+            for (const value of values) row.insertCell().textContent = value;
+
+            if (canManage) {
+                const actions = document.createElement("div");
+                actions.className = "d-flex gap-2";
+                row.insertCell().append(actions);
+                actions.append(
+                    adminButton("Edit", () => edit(current, record)),
+                    adminButton("Delete", (event) => remove(current, record, event.currentTarget), "btn-outline-danger")
+                );
+            }
+        }
+
+        status.textContent = body.rows.length ? "" : "No records found.";
+    }
+
+    async function remove(state, record, button) {
+        if (!window.confirm(`Delete this ${adminEntities[state.endpoint].singular.toLowerCase()}?`)) return;
+
+        button.disabled = true;
+        try {
+            await RestClient.delete(`${state.endpoint}/${record.id}`);
+            state.rows = state.rows.filter((row) => String(row.id) !== String(record.id));
+            if (current === state) {
+                render();
+                status.textContent = "Record deleted.";
+            }
+        } catch (error) {
+            if (current === state) status.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    function edit(state, record = null) {
+        openEditor(state.endpoint, state.catalogs, record, (saved) => {
+            const index = state.rows.findIndex((row) => String(row.id) === String(saved.id));
+            if (index < 0) state.rows.push(saved);
+            else state.rows[index] = saved;
+
+            if (current === state) {
+                search.value = "";
+                render();
+                status.textContent = "Record saved.";
+            }
+        });
+    }
+
+    search.addEventListener("input", render);
+    add.addEventListener("click", () => {
+        if (current) edit(current);
+    });
+
+    return async function show(endpoint) {
+        const id = ++requestId;
+        const entity = adminEntities[endpoint];
+        current = null;
+        title.textContent = entity.title;
+        status.textContent = "Loading records…";
+        panel.hidden = false;
+        search.value = "";
+        search.disabled = true;
+        add.hidden = true;
+        head.replaceChildren();
+        body.replaceChildren();
+
+        const dependencies = new Set([endpoint]);
+        function includeReferences(path) {
+            for (const field of adminEntities[path].fields) {
+                if (field.kind === "reference" && !dependencies.has(field.source)) {
+                    dependencies.add(field.source);
+                    if (["level-positions", "progression-requests"].includes(field.source)) {
+                        includeReferences(field.source);
+                    }
+                }
+            }
+        }
+        includeReferences(endpoint);
+
+        const catalogs = new Map();
+        try {
+            const rows = await RestClient.get(endpoint);
+            const sources = [...dependencies].filter((path) => path !== endpoint);
+            const references = await Promise.allSettled(sources.map((path) => RestClient.get(path)));
+            if (id !== requestId || !panel.isConnected) return;
+
+            catalogs.set(endpoint, new Map(rows.map((row) => [String(row.id), row])));
+            for (const [index, result] of references.entries()) {
+                if (result.status === "fulfilled") {
+                    catalogs.set(sources[index], new Map(result.value.map((row) => [String(row.id), row])));
+                }
+            }
+
+            const columns = entity.fields.filter((field) => field.kind !== "password");
+            current = { endpoint, rows, columns, catalogs };
+            const header = head.insertRow();
+            for (const label of [...columns.map((field) => field.label), ...(canManage ? ["Actions"] : [])]) {
+                const cell = document.createElement("th");
+                cell.scope = "col";
+                cell.textContent = label;
+                header.append(cell);
+            }
+            search.disabled = false;
+            add.hidden = !canManage;
+            add.textContent = `Add ${entity.singular}`;
+            render();
+        } catch (error) {
+            if (id === requestId && panel.isConnected) status.textContent = error.message;
+        }
+    };
+}
+
+function createAdminEditor() {
+    const dialog = document.getElementById("admin-editor");
+    const form = document.getElementById("admin-editor-form");
+    const fields = document.getElementById("admin-editor-fields");
+    const title = document.getElementById("admin-editor-title");
+    const status = document.getElementById("admin-editor-status");
+    const cancel = document.getElementById("admin-editor-cancel");
+    const save = document.getElementById("admin-editor-save");
+
+    cancel.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("cancel", (event) => {
+        if (save.disabled) event.preventDefault();
+    });
+    dialog.addEventListener("close", () => fields.replaceChildren());
+
+    return function open(endpoint, catalogs, record, onSaved) {
+        const entity = adminEntities[endpoint];
+        const controls = new Map();
+
+        title.textContent = `${record ? "Edit" : "Add"} ${entity.singular}`;
+        status.textContent = "";
+        fields.replaceChildren();
+        save.disabled = false;
+        cancel.disabled = false;
+        fields.disabled = false;
+
+        for (const field of entity.fields) {
+            const group = document.createElement("div");
+            group.className = field.kind === "textarea" ? "col-12" : "col-md-6";
+            const label = document.createElement("label");
+            const input = document.createElement(
+                ["reference", "flag"].includes(field.kind) ? "select"
+                    : field.kind === "textarea" ? "textarea" : "input"
+            );
+            input.name = field.name;
+            input.id = `admin-field-${field.name}`;
+            input.required = field.kind === "password" ? !record
+                : field.required || (!record && field.requiredOnCreate) || false;
+            label.className = "form-label";
+            label.htmlFor = input.id;
+            label.textContent = field.kind === "password" && record ? "New password (optional)" : field.label;
+
+            if (input.tagName === "SELECT") {
+                input.className = "form-select";
+                if (field.kind === "flag") {
+                    input.add(new Option(field.labels[0], "0"));
+                    input.add(new Option(field.labels[1], "1"));
+                }
+            } else {
+                input.className = "form-control";
+                if (input.tagName === "INPUT") input.type = field.kind;
+                if (field.maxLength !== undefined) input.maxLength = field.maxLength;
+                if (field.minLength !== undefined) input.minLength = field.minLength;
+                if (field.min !== undefined) input.min = field.min;
+                if (field.max !== undefined) input.max = field.max;
+                if (field.kind === "password") input.autocomplete = "new-password";
+            }
+
+            controls.set(field.name, input);
+            group.append(label, input);
+            fields.append(group);
+        }
+
+        function fillReference(field, value = "") {
+            const input = controls.get(field.name);
+            input.replaceChildren(new Option(input.required ? "Select an option" : "None", ""));
+            const source = catalogs.get(field.source);
+            if (!source) {
+                if (value) input.add(new Option(`#${value}`, value));
+                input.value = value;
+                return;
+            }
+
+            const careerType = controls.get("career_type_id")?.value;
+            for (const row of source.values()) {
+                if (field.filterByCareerType) {
+                    const position = catalogs.get("positions")?.get(String(row.position_id));
+                    if (String(position?.career_type_id) !== careerType && String(row.id) !== String(value)) continue;
+                }
+                input.add(new Option(adminRecordName(field.source, row.id, catalogs), row.id));
+            }
+            input.value = value;
+        }
+
+        for (const field of entity.fields) {
+            const input = controls.get(field.name);
+            const value = record?.[field.name] ?? field.initial ?? "";
+            if (field.kind === "reference") fillReference(field, value);
+            else if (field.kind === "datetime-local" && value) input.value = value.replace(" ", "T").slice(0, 16);
+            else if (field.kind !== "password") input.value = value;
+        }
+
+        const positionField = entity.fields.find((field) => field.filterByCareerType);
+        if (positionField) {
+            controls.get("career_type_id").addEventListener("change", () => fillReference(positionField));
+        }
+        if (entity.fields.some((field) => field.source && !catalogs.has(field.source))) {
+            status.textContent = "Some linked records are unavailable.";
+        }
+
+        form.onsubmit = async (event) => {
+            event.preventDefault();
+            if (save.disabled) return;
+
+            const payload = {};
+            for (const field of entity.fields) {
+                const input = controls.get(field.name);
+                let value = ["text", "textarea", "url", "email"].includes(field.kind)
+                    ? input.value.trim() : input.value;
+                if (field.kind === "password" && !value) continue;
+                if (field.kind === "datetime-local") {
+                    if (!value && (!record || field.omitOnCreate)) continue;
+                    if (value) value = value.replace("T", " ") + ":00";
+                }
+                if (value === "") value = null;
+                else if (["reference", "number", "flag"].includes(field.kind)) value = Number(value);
+                payload[field.name] = value;
+            }
+
+            fields.disabled = save.disabled = cancel.disabled = true;
+            status.textContent = "Saving…";
+
+            try {
+                const saved = record
+                    ? await RestClient.put(`${endpoint}/${record.id}`, payload)
+                    : await RestClient.post(endpoint, payload);
+                dialog.close();
+                onSaved(saved);
+            } catch (error) {
+                status.textContent = error.message;
+            } finally {
+                fields.disabled = save.disabled = cancel.disabled = false;
+            }
+        };
+
+        dialog.showModal();
+    };
+}
 function initializePage(currentPage) {
     if (currentPage === "profile") {
         loadProfile();
     }
-    if (currentPage === "admin") {
-        loadAdminEmployees();
+
+    if (currentPage === "admin" || currentPage.startsWith("admin-")) {
+        loadAdminManagement(currentPage);
+        return;
     }
 
     if (currentPage === "career-path") {
