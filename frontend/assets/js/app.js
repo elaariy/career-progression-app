@@ -406,10 +406,53 @@ async function loadProfile() {
         fields.textContent = error.message;
     }
 }
+//need to load all employees
+
+async function loadAdminEmployees() {
+    const search = document.getElementById("employee-search");
+    const list = document.getElementById("employees-list");
+    const message = document.getElementById("employees-message");
+
+    message.textContent = "Loading employees…";
+
+    try {
+        const employees = await RestClient.get("users");
+
+        function renderEmployees() {
+            const query = search.value.trim().toLowerCase();
+            list.replaceChildren();
+
+            for (const employee of employees) {
+                const name = `${employee.first_name} ${employee.last_name}`;
+                const searchableText = `${name} ${employee.email}`.toLowerCase();
+
+                if (!searchableText.includes(query)) continue;
+
+                const row = list.insertRow();
+                row.insertCell().textContent = name;
+                row.insertCell().textContent = employee.email;
+                row.insertCell().textContent = `${employee.experience_years ?? 0} years`;
+                row.insertCell().textContent =
+                    Number(employee.is_active) === 1 ? "Active" : "Inactive";
+            }
+
+            message.textContent = list.rows.length ? "" : "No employees found.";
+        }
+
+        search.disabled = false;
+        search.addEventListener("input", renderEmployees);
+        renderEmployees();
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
 
 function initializePage(currentPage) {
     if (currentPage === "profile") {
         loadProfile();
+    }
+    if (currentPage === "admin") {
+        loadAdminEmployees();
     }
 
     if (currentPage === "career-path") {

@@ -1,5 +1,26 @@
 <section class="card border-0 rounded-4 shadow-sm">
     <div class="card-body p-4">
-        <h2 class="h4 mb-0">Employees</h2>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <h2 class="h5 mb-0">All Employees</h2>
+            <input id="employee-search" class="form-control w-auto" type="search"
+                   placeholder="Search by name or email"
+                   aria-label="Search employees by name or email" disabled>
+        </div>
+
+        <p id="employees-message" role="status"></p>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Experience</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="employees-list"></tbody>
+            </table>
+        </div>
     </div>
 </section>
