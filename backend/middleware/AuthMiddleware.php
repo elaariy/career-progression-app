@@ -30,6 +30,21 @@ class AuthMiddleware
             throw new UnauthorizedException('Invalid authentication token.');
         }
 
+        
+        try {
+            $currentUser = Flight::user_service()->get_by_id($user->id);
+        } catch (NotFoundException $e) {
+            throw new UnauthorizedException('Authentication is required.');
+        }
+
+        if (!(bool) $currentUser['is_active']) {
+            throw new UnauthorizedException('Authentication is required.');
+        }
+
+        $role = Flight::role_service()->get_by_id((int) $currentUser['role_id']);
+        $currentUser['role'] = $role['name'];
+
         Flight::set('auth_user_id', $user->id);
+        Flight::set('user', $currentUser);
     }
 }

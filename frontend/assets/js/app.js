@@ -247,30 +247,130 @@ function getGoalCards() {
     `).join("");
 }
 
-function getSkillCards() {
-    return skills.map((skill) => `
-        <div class="col-12 col-md-6">
-            <div class="card border-0 rounded-4 shadow-sm h-100">
-                <div class="card-body p-4">
+async function requestSkillsApi(path, method = "GET") {
+    const token = sessionStorage.getItem("careerpath_token");
 
-                    <div class="d-flex justify-content-between mb-3">
-                        <h5 class="fw-bold mb-0">${skill.name}</h5>
-                        <span class="text-secondary">${skill.progress}%</span>
+    if (!token) {
+        window.location.hash = "#login";
+        throw new Error("Please log in.");
+    }
+
+    const url = new URL(`../../../backend/${path}`, import.meta.url);
+    const response = await fetch(url, {
+        method,
+        headers: { Authorization: `Bearer ${token}` }
+    });
+
+    if (response.status === 401) {
+        sessionStorage.removeItem("careerpath_token");
+        window.location.hash = "#login";
+        throw new Error("Please log in again.");
+    }
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+        const fallback = response.status === 403
+            ? "You do not have permission to do this."
+            : "The skills request failed.";
+        throw new Error(data?.error || fallback);
+    }
+
+    return data;
+}
+
+async function loadMySkills() {
+    const form = document.getElementById("add-skill-form");
+    const select = document.getElementById("skill-select");
+    const button = form.querySelector('button[type="submit"]');
+    const message = document.getElementById("skills-message");
+    const list = document.getElementById("skills-list");
+
+    try {
+        const [catalog, assignments, user] = await Promise.all([
+            requestSkillsApi("skills"),
+            requestSkillsApi("user-skills"),
+            requestSkillsApi("auth/me")
+        ]);
+
+        const mySkills = assignments.filter(
+            (assignment) => Number(assignment.user_id) === Number(user.id)
+        );
+        const skillNames = new Map(
+            catalog.map((skill) => [Number(skill.id), skill.name])
+        );
+
+        function renderSkills() {
+            const assignedIds = new Set(
+                mySkills.map((assignment) => Number(assignment.skill_id))
+            );
+            const available = catalog.filter(
+                (skill) => !assignedIds.has(Number(skill.id))
+            );
+
+            select.replaceChildren(new Option(
+                available.length ? "Select a skill" : "No skills available to add",
+                ""
+            ));
+
+            for (const skill of available) {
+                select.add(new Option(skill.name, skill.id));
+            }
+
+            select.disabled = button.disabled = available.length === 0;
+            list.replaceChildren();
+
+            if (mySkills.length === 0) {
+                list.textContent = "You have no skills yet.";
+            }
+
+            for (const assignment of mySkills) {
+                const progress = Number(assignment.progress_percent) || 0;
+                const card = document.createElement("div");
+                card.className = "col-12 col-md-6";
+                card.innerHTML = `
+                    <div class="card border-0 rounded-4 shadow-sm h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between mb-3">
+                                <h5 class="fw-bold mb-0"></h5>
+                                <span class="text-secondary">${progress}%</span>
+                            </div>
+                            ${getProgressBar(progress, "progress-purple")}
+                        </div>
                     </div>
+                `;
+                card.querySelector("h5").textContent =
+                    skillNames.get(Number(assignment.skill_id)) || "Unknown skill";
+                list.append(card);
+            }
+        }
 
-                    ${getProgressBar(
-                        skill.progress,
-                        skill.color,
-                        skill.name + " progress"
-                    )}
+        renderSkills();
 
-                    <p class="small text-secondary mt-3 mb-0">
-                        Current level: ${skill.level}
-                    </p>
-                </div>
-            </div>
-        </div>
-    `).join("");
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (button.disabled || !select.value) return;
+
+            const skillId = select.value;
+            button.disabled = true;
+            message.textContent = "Adding skill…";
+
+            try {
+                const assignment = await requestSkillsApi(
+                    `user-skills/me/${skillId}`,
+                    "POST"
+                );
+                mySkills.push(assignment);
+                renderSkills();
+                message.textContent = "Skill added.";
+            } catch (error) {
+                message.textContent = error.message;
+                button.disabled = false;
+            }
+        });
+    } catch (error) {
+        message.textContent = error.message;
+    }
 }
 
 function LearningVideoSearch() {
@@ -453,7 +553,7 @@ function initializePage(currentPage) {
     }
 
     if (currentPage === "skills") {
-        document.getElementById("skills-list").innerHTML = getSkillCards();
+        loadMySkills();
     }
 
     if (currentPage === "resources") {
