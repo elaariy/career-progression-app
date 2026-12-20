@@ -1,4 +1,5 @@
 import { initRouter } from "./router.js";
+import { RestClient } from "./rest-client.js";
 
 const app = document.getElementById("app");
 const pageTitle = document.getElementById("page-title");
@@ -247,38 +248,6 @@ function getGoalCards() {
     `).join("");
 }
 
-async function requestSkillsApi(path, method = "GET") {
-    const token = sessionStorage.getItem("careerpath_token");
-
-    if (!token) {
-        window.location.hash = "#login";
-        throw new Error("Please log in.");
-    }
-
-    const url = new URL(`../../../backend/${path}`, import.meta.url);
-    const response = await fetch(url, {
-        method,
-        headers: { Authorization: `Bearer ${token}` }
-    });
-
-    if (response.status === 401) {
-        sessionStorage.removeItem("careerpath_token");
-        window.location.hash = "#login";
-        throw new Error("Please log in again.");
-    }
-
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok) {
-        const fallback = response.status === 403
-            ? "You do not have permission to do this."
-            : "The skills request failed.";
-        throw new Error(data?.error || fallback);
-    }
-
-    return data;
-}
-
 async function loadMySkills() {
     const form = document.getElementById("add-skill-form");
     const select = document.getElementById("skill-select");
@@ -288,9 +257,9 @@ async function loadMySkills() {
 
     try {
         const [catalog, assignments, user] = await Promise.all([
-            requestSkillsApi("skills"),
-            requestSkillsApi("user-skills"),
-            requestSkillsApi("auth/me")
+            RestClient.get("skills"),
+            RestClient.get("user-skills"),
+            RestClient.get("auth/me")
         ]);
 
         const mySkills = assignments.filter(
@@ -356,10 +325,7 @@ async function loadMySkills() {
             message.textContent = "Adding skill…";
 
             try {
-                const assignment = await requestSkillsApi(
-                    `user-skills/me/${skillId}`,
-                    "POST"
-                );
+                const assignment = await RestClient.post(`user-skills/me/${skillId}`);
                 mySkills.push(assignment);
                 renderSkills();
                 message.textContent = "Skill added.";
@@ -390,24 +356,11 @@ function LearningVideoSearch() {
             return;
         }
 
-        const url = new URL(
-            "../../../backend/learning-videos",
-            import.meta.url
-        );
-        url.searchParams.set("q", query);
-
         button.disabled = true;
         status.textContent = "Searching for tutorials…";
 
         try {
-            const response = await fetch(url);
-            const data = await response.json();
-
-            if (!response.ok) {
-                status.textContent =
-                    data.error || "Video search is temporarily unavailable.";
-                return;
-            }
+            const data = await RestClient.get("learning-videos?" + new URLSearchParams({ q: query }));
 
             for (const video of data) {
                 const item = document.createElement("li");
@@ -428,9 +381,8 @@ function LearningVideoSearch() {
             }
 
             status.textContent = data.length ? "" : "No tutorials found.";
-        } catch {
-            status.textContent =
-                "Video search is temporarily unavailable. Please try again later.";
+        } catch (error) {
+            status.textContent = error.message;
         } finally {
             button.disabled = false;
         }
@@ -483,34 +435,12 @@ function getProfileFields() {
 }
 async function loadProfile() {
     const fields = document.getElementById("profile-fields");
-    const token = sessionStorage.getItem("careerpath_token");
-
-    if (!token) {
-        window.location.hash = "#login";
-        return;
-    }
-
     document.getElementById("profile-skills").closest(".card").classList.add("d-none");
     fields.textContent = "Loading profile…";
 
     try {
-        const url = new URL("../../../backend/auth/me", import.meta.url);
-        const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        const user = await RestClient.get("auth/me");
 
-        if (response.status === 401) {
-            sessionStorage.removeItem("careerpath_token");
-            window.location.hash = "#login";
-            return;
-        }
-
-        if (!response.ok) {
-            fields.textContent = "Could not load your profile.";
-            return;
-        }
-
-        const user = await response.json();
         document.getElementById("profile-name").textContent =
             `${user.first_name} ${user.last_name}`;
         document.getElementById("profile-initials").textContent =
@@ -527,8 +457,8 @@ async function loadProfile() {
             field.textContent = `${label}: ${value}`;
             fields.append(field);
         }
-    } catch {
-        fields.textContent = "Could not connect to the server.";
+    } catch (error) {
+        fields.textContent = error.message;
     }
 }
 
@@ -808,27 +738,15 @@ async function handleLoginSubmit(event) {
     const message = document.getElementById("login-message");
     const email = document.getElementById("login-email").value.trim();
     const password = document.getElementById("login-password").value;
-    const url = new URL("../../../backend/auth/login", import.meta.url);
-
     message.textContent = "Logging in…";
 
     try {
-        const response = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, password })
-        });
-        const data = await response.json();
-
-        if (!response.ok) {
-            message.textContent = data.error || "Login failed.";
-            return;
-        }
+        const data = await RestClient.post("auth/login", { email, password });
 
         sessionStorage.setItem("careerpath_token", data.token);
         window.location.hash = "#profile";
-    } catch {
-        message.textContent = "Could not connect to the server.";
+    } catch (error) {
+        message.textContent = error.message;
     }
 }
 
@@ -837,8 +755,6 @@ async function handleRegisterSubmit(event) {
 
     const message = document.getElementById("register-message");
     const button = event.currentTarget.querySelector('button[type="submit"]');
-    const url = new URL("../../../backend/auth/register", import.meta.url);
-
     const payload = {
         first_name: document.getElementById("register-first-name").value.trim(),
         last_name: document.getElementById("register-last-name").value.trim(),
@@ -850,22 +766,12 @@ async function handleRegisterSubmit(event) {
     message.textContent = "Creating account…";
 
     try {
-        const response = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-        const data = await response.json();
-
-        if (!response.ok) {
-            message.textContent = data.error || "Registration failed.";
-            return;
-        }
+        const data = await RestClient.post("auth/register", payload);
 
         sessionStorage.setItem("careerpath_token", data.token);
         window.location.hash = "#profile";
-    } catch {
-        message.textContent = "Could not connect to the server.";
+    } catch (error) {
+        message.textContent = error.message;
     } finally {
         button.disabled = false;
     }
