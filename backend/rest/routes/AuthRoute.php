@@ -15,6 +15,9 @@ Flight::route('POST /auth/login', function () {
 
 Flight::route('GET /auth/me', function () {
     $user = Flight::user_service()->get_by_id(Flight::get('auth_user_id'));
+    $authUser = Flight::get('user');
+
+    $user['role'] = $authUser['role'] ?? null;
 
     Flight::json($user, 200);
 })->addMiddleware(new AuthMiddleware());
