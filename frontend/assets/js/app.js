@@ -2,6 +2,7 @@ $(document).ready(function () {
     const pages = {
         login: LoginPage,
         register: RegisterPage,
+        dashboard: DashboardPage,
         "career-path": CareerPathPage,
         goals: GoalsPage,
         skills: SkillsPage,

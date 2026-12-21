@@ -1,102 +1,118 @@
 const GoalsPage = {
-    goals: [
-        {
-            title: "Learn web development",
-            description: "Build confidence with HTML, CSS, JavaScript, and PHP.",
-            progress: 65,
-            target: "December 2026",
-            color: "progress-purple"
-        },
-        {
-            title: "Strengthen communication",
-            description: "Practice presenting ideas and collaborating with others.",
-            progress: 40,
-            target: "January 2027",
-            color: "bg-success"
-        }
-    ],
+    skills: [],
+    assignments: [],
 
     init: function () {
-        GoalsPage.render(GoalsPage.goals);
-        $("#add-goal-button").off("click").on("click", GoalsPage.showForm);
-        $("#goal-form-container")
-            .off("submit", "#new-goal-form")
-            .on("submit", "#new-goal-form", GoalsPage.save)
-            .off("click", "#cancel-goal-button")
-            .on("click", "#cancel-goal-button", function () {
-                $("#goal-form-container").empty();
-            });
+        $("#goal-form-container").off("submit", "#goal-form").on("submit", "#goal-form", GoalsPage.save);
+        GoalsPage.load();
     },
 
-    render: function (goals) {
-        $("#goals-list").html(goals.map(function (goal) {
-            return `<div class="col-12 col-lg-6">
-                <div class="card border-0 rounded-4 shadow-sm h-100">
-                    <div class="card-body p-4">
-                        <span class="badge text-bg-primary mb-3">In progress</span>
-                        <h5 class="fw-bold">${goal.title}</h5>
-                        <p class="text-secondary">${goal.description}</p>
-                        <div class="d-flex justify-content-between small mb-2">
-                            <span>Progress</span><span>${goal.progress}%</span>
-                        </div>
-                        <div class="mb-3">${Utils.progressBar(goal.progress, goal.color, goal.title + " progress")}</div>
-                        <p class="small text-secondary mb-0">Target: ${goal.target}</p>
-                    </div>
-                </div>
-            </div>`;
-        }).join(""));
+    load: function (successMessage) {
+        $("#goals-status").text("Loading goals...");
+        RestClient.get("skills", function (skills) {
+            GoalsPage.skills = skills;
+            RestClient.get("user-skills", function (assignments) {
+                const user = Auth.getUser();
+                GoalsPage.assignments = assignments.filter(function (assignment) {
+                    return user && Number(assignment.user_id) === Number(user.id);
+                });
+                GoalsPage.render();
+                $("#goals-status").text(successMessage || "");
+            }, GoalsPage.showError);
+        }, GoalsPage.showError);
     },
 
-    showForm: function () {
-        $("#goal-form-container").html(`
-            <div class="card border-0 rounded-4 shadow-sm mb-4">
-                <div class="card-body p-4">
-                    <h3 class="h5 fw-bold mb-3">Add a career goal</h3>
-                    <form id="new-goal-form">
-                        <div class="mb-3">
-                            <label for="goal-title" class="form-label">Goal title</label>
-                            <input id="goal-title" class="form-control" placeholder="e.g. Learn SQL" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="goal-description" class="form-label">Description</label>
-                            <textarea id="goal-description" class="form-control" rows="2" placeholder="What do you want to achieve?"></textarea>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button class="btn btn-primary" type="submit">Add goal</button>
-                            <button class="btn btn-outline-secondary" id="cancel-goal-button" type="button">Cancel</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        `);
+    isComplete: function (assignment) {
+        return Number(assignment.is_completed) === 1 || Number(assignment.progress_percent) >= 100;
+    },
+
+    render: function () {
+        const skillsById = new Map(GoalsPage.skills.map(function (skill) {
+            return [Number(skill.id), skill];
+        }));
+        const assignedIds = new Set(GoalsPage.assignments.map(function (assignment) {
+            return Number(assignment.skill_id);
+        }));
+        const list = $("#goals-list").empty();
+
+        if (!GoalsPage.assignments.length) list.text("No skill goals yet. Choose a skill below to get started.");
+
+        GoalsPage.assignments.forEach(function (assignment) {
+            const skill = skillsById.get(Number(assignment.skill_id));
+            const progress = Math.max(0, Math.min(100, Number(assignment.progress_percent) || 0));
+            const complete = GoalsPage.isComplete(assignment);
+            const column = document.createElement("div");
+            column.className = "col-12 col-lg-6";
+            const card = document.createElement("div");
+            card.className = "card border-0 rounded-4 shadow-sm h-100";
+            const body = document.createElement("div");
+            body.className = "card-body p-4";
+            const badge = document.createElement("span");
+            badge.className = "badge mb-3 " + (complete ? "text-bg-success" : "text-bg-primary");
+            badge.textContent = complete ? "Completed" : "In progress";
+            const title = document.createElement("h5");
+            title.className = "fw-bold";
+            title.textContent = skill ? skill.name : "Unknown skill";
+            const description = document.createElement("p");
+            description.className = "text-secondary";
+            description.textContent = skill && skill.description ? skill.description : "No description available.";
+            const row = document.createElement("div");
+            row.className = "d-flex justify-content-between small mb-2";
+            const progressLabel = document.createElement("span");
+            progressLabel.textContent = "Progress";
+            const value = document.createElement("span");
+            value.textContent = progress + "%";
+            row.append(progressLabel, value);
+            body.append(badge, title, description, row);
+            body.insertAdjacentHTML("beforeend", Utils.progressBar(progress, complete ? "bg-success" : "bg-primary", title.textContent + " progress"));
+            card.append(body);
+            column.append(card);
+            list.append(column);
+        });
+
+        GoalsPage.renderForm(GoalsPage.skills.filter(function (skill) {
+            return !assignedIds.has(Number(skill.id));
+        }));
+    },
+
+    renderForm: function (availableSkills) {
+        const container = $("#goal-form-container").empty();
+        if (!GoalsPage.skills.length) {
+            container.text("No skills are available yet.");
+            return;
+        }
+        if (!availableSkills.length) {
+            container.text("All available skills have been added.");
+            return;
+        }
+
+        const form = $("<form id='goal-form' class='mb-4'></form>");
+        const label = $("<label class='form-label' for='goal-skill-select'></label>").text("Choose a skill goal");
+        const controls = $("<div class='d-flex gap-2'></div>");
+        const select = $("<select id='goal-skill-select' class='form-select' required><option value=''>Select a skill</option></select>");
+        availableSkills.forEach(function (skill) {
+            select.append(new Option(skill.name, skill.id));
+        });
+        const button = $("<button type='submit' class='btn btn-primary text-nowrap'></button>").text("Add goal");
+        controls.append(select, button);
+        form.append(label, controls);
+        container.append(form);
     },
 
     save: function (event) {
         event.preventDefault();
-        const title = $("#goal-title").val().trim();
-        const description = $("#goal-description").val().trim();
-        if (!title) return;
+        const skillId = $("#goal-skill-select").val();
+        if (!skillId) return;
 
-        const card = document.createElement("div");
-        card.className = "col-12 col-lg-6";
-        const panel = document.createElement("div");
-        panel.className = "card border-0 rounded-4 shadow-sm h-100";
-        const body = document.createElement("div");
-        body.className = "card-body p-4";
-        const badge = document.createElement("span");
-        badge.className = "badge text-bg-secondary mb-3";
-        badge.textContent = "New goal";
-        const heading = document.createElement("h5");
-        heading.className = "fw-bold";
-        heading.textContent = title;
-        const paragraph = document.createElement("p");
-        paragraph.className = "text-secondary";
-        paragraph.textContent = description || "No description added yet.";
+        $("#goal-form button[type='submit']").prop("disabled", true);
+        $("#goals-status").text("Adding skill goal...");
+        RestClient.post("user-skills/me/" + encodeURIComponent(skillId), null, function () {
+            GoalsPage.load("Skill goal added.");
+        }, GoalsPage.showError);
+    },
 
-        body.append(badge, heading, paragraph);
-        panel.append(body);
-        card.append(panel);
-        $("#goals-list").append(card);
-        $("#goal-form-container").empty();
+    showError: function (message) {
+        $("#goals-status").text(message);
+        $("#goal-form button[type='submit']").prop("disabled", false);
     }
 };
