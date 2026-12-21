@@ -26,5 +26,15 @@ class Config
     {
         return self::get_env('YOUTUBE_API_KEY', '');
     }
+    
+    public static function JWT_SECRET()
+    {
+    return self::get_env('JWT_SECRET', '');
+    }
+
+    public static function JWT_EXPIRATION()
+    {
+        return (int) self::get_env('JWT_EXPIRATION', 60 * 60 * 24);
+    }
 
 }

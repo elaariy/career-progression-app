@@ -30,7 +30,6 @@ class AuthMiddleware
             throw new UnauthorizedException('Invalid authentication token.');
         }
 
-        
         try {
             $currentUser = Flight::user_service()->get_by_id($user->id);
         } catch (NotFoundException $e) {
