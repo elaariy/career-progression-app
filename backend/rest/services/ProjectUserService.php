@@ -18,6 +18,13 @@ class ProjectUserService extends BaseService
         $this->user_dao = new UserDao();
     }
 
+    public function get_projects_for_user(array $currentUser): array
+    {
+        return $this->dao->get_all_by_user_id(
+            (int) $currentUser['id']
+        );
+    }
+
     protected function validate($entity, $id = null)
     {
         Validator::required($entity, ['project_id', 'user_id']);

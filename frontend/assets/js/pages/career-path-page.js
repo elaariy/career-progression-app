@@ -45,6 +45,30 @@ const CareerPathPage = {
         loadNext(0);
     },
 
+    loadProjects: function (selector) {
+        RestClient.get("project-users/me", function (assignments) {
+            RestClient.get("projects", function (projects) {
+                const assignedProjects = projects.filter(function (project) {
+                    return assignments.some(function (assignment) {
+                        return Number(assignment.project_id) === Number(project.id);
+                    });
+                });
+
+                const names = assignedProjects.map(function (project) {
+                    return project.name;
+                });
+
+                $(selector).text(
+                    names.length ? names.join(", ") : "No assigned projects."
+                );
+            }, function (message) {
+                $(selector).text(message);
+            });
+        }, function (message) {
+            $(selector).text(message);
+        });
+    },
+
     getCareerTypeId: function (data) {
         if (data.user.career_type_id) return Number(data.user.career_type_id);
         const current = data.levelPositions.find(function (item) {
@@ -98,11 +122,12 @@ const CareerPathPage = {
         const careerTypeId = CareerPathPage.getCareerTypeId(data);
         const careerType = data.careerTypes.find(function (item) { return Number(item.id) === careerTypeId; });
 
-        $("#career-path-type, #career-path-type-detail").text(careerType ? careerType.name : "Career type not assigned");
+        $("#career-path-type").text(careerType ? careerType.name : "Career type not assigned");
         $("#career-path-current-position").text(current ? current.position.name : "No current position assigned");
         $("#career-path-current-level").text(current ? current.level.level_code : "No current level");
         CareerPathPage.renderLevels(levels, data.userSkills, "#career-levels", true, currentId);
         CareerPathPage.renderRequestArea(data, levels, currentId);
+        CareerPathPage.loadProjects("#career-path-projects-status");
     },
 
     renderLevels: function (levels, assignments, selector, showSkills, currentLevelPositionId) {

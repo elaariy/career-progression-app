@@ -6,6 +6,16 @@ require_once __DIR__ . '/../../utils/Roles.php';
 
 Flight::group('', function () {
 
+    Flight::route('GET /project-users/me', function () {
+        $currentUser = Flight::get('user');
+
+        Flight::json(
+            Flight::project_user_service()
+                ->get_projects_for_user($currentUser),
+            200
+        );
+    });
+
     Flight::group('', function () {
 
         Flight::route('GET /project-users', function () {
