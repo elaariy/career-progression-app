@@ -12,10 +12,6 @@
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"
-        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
-        crossorigin="anonymous"></script>
-    <script type="module" src="assets/js/app.js"></script>
 </head>
 <body>
     <div class="app-shell">
@@ -98,6 +94,8 @@
                 <a href="#profile" class="profile-avatar" aria-label="Open profile">AD</a>
             </header>
 
+            <div id="app-notice" class="alert d-none mb-3" role="alert"></div>
+
             <section id="app" aria-live="polite">
             </section>
 
@@ -107,8 +105,23 @@
             </footer>
         </main>
     </div>
-    <script
-        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-    ></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/rest-client.js"></script>
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/pages/login-page.js"></script>
+    <script src="assets/js/pages/register-page.js"></script>
+    <script src="assets/js/pages/career-path-page.js"></script>
+    <script src="assets/js/pages/goals-page.js"></script>
+    <script src="assets/js/pages/skills-page.js"></script>
+    <script src="assets/js/pages/resources-page.js"></script>
+    <script src="assets/js/pages/profile-page.js"></script>
+    <script src="assets/js/pages/admin-page.js"></script>
+    <script src="assets/js/router.js"></script>
+    <script src="assets/js/app.js"></script>
 </body>
 </html>
