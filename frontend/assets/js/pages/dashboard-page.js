@@ -31,7 +31,7 @@ const DashboardPage = {
 
         $("#dashboard-current-position").text(current ? current.position.name : "No current position assigned");
         $("#dashboard-current-level").text(current ? current.level.level_code : "No current level");
-        $("#dashboard-projects-status").text("Project assignments are not available through an employee-specific API endpoint.");
+        CareerPathPage.loadProjects("#dashboard-projects-status");
         $("#dashboard-active-goals-count").text(activeGoals.length);
         $("#dashboard-skills-count").text(assignments.length);
         $("#dashboard-resources-count").text(resources ? resources.length : "Unavailable");
