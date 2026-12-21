@@ -20,7 +20,7 @@ class AuthMiddleware
 
         try {
             $decoded = JWT::decode($matches[1], new Key(Config::JWT_SECRET(), 'HS256'));
-        } catch (UnexpectedValueException $e) {
+        } catch (UnexpectedValueException | DomainException $e) {
             throw new UnauthorizedException('Invalid or expired authentication token.');
         }
 
