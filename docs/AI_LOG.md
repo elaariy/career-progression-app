@@ -48,3 +48,53 @@ What was wrong: As I initially implemented the frontend, the app.js file became 
 How I noticed it: As I continued developing the application, I noticed that the file was getting harder to read, understand, and navigate.
 
 How I fixed it: I used GitHub Copilot to refactor the frontend code by separating the HTML pages into frontend/views/ and moving the routing logic into router.js. After refactoring, I tested the application to make sure the pages and navigation still worked
+
+
+## Milestone 4 – AI Assistance
+1. Loading related entities
+
+Problem: The reusable admin CRUD interface requires data from multiple related entities to populate dropdown menus and display meaningful names instead of foreign key IDs. During callback-based AJAX refactoring, asynchronous requests needed to be coordinated before rendering the form.
+
+AI-assisted solution: ChatGPT introduced a recursive function called loadReferences() to retrieve related entities sequentially through RestClient. Once all requests are completed, the final callback renders the interface using the collected data.
+
+2. Fixing malformed JWT token handling
+
+Problem: During authentication testing, a malformed JWT returned HTTP 500 instead of HTTP 401.
+
+Prompt: Help me identify why an invalid JWT returns 500 Internal Server Error instead of 401 Unauthorized.
+
+AI assistance: ChatGPT suggested testing different invalid tokens and checking the error log. The log revealed an unhandled DomainException from JWT::decode().
+
+Solution: I extended the existing catch block in AuthMiddleware.php to handle both UnexpectedValueException and DomainException.
+
+3. Completing dynamic frontend integration with GitHub Copilot
+
+Initial development approach:
+
+I initially created the frontend skeleton, including SPA navigation, Bootstrap layouts, HTML views and temporary demonstration data. This allowed me to establish the application structure before completing backend integration.
+
+Before requesting additional AI assistance, the project already contained dynamic functionality for login, registration, user profiles, skill management, administrative CRUD operations and YouTube API integration.
+
+Reason for using AI:
+
+After implementing the backend architecture and establishing the AJAX communication pattern, I used GitHub Copilot to assist with the remaining repetitive frontend integration tasks.
+
+Task assigned to AI:
+
+Replace static dashboard data with real backend data.
+
+Connect the Career Path page to existing database entities.
+
+Represent career goals through the existing skills and user_skills tables.
+
+Load learning resources dynamically from the backend.
+
+Follow the existing project architecture and Week 10 AJAX laboratory materials.
+
+Preserve the existing frontend design and working functionality.
+
+Identify missing backend functionality without bypassing authentication or authorization.
+
+Identified limitation: Career levels are currently filtered by career type rather than the employee's specific position. More precise filtering is planned for Milestone 5.
+
+Related commit: e322cd8 – Connect remaining frontend pages using Ajax.
