@@ -24,4 +24,13 @@ class ProjectUserDao extends BaseDao
             ]
         );
     }
+
+    public function get_all_by_user_id(int $userId): array
+    {
+        return $this->query(
+            'SELECT * FROM project_users
+            WHERE user_id = :user_id ORDER BY id',
+            ['user_id' => $userId]
+        );
+    }
 }

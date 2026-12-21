@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../utils/exceptions.php';
+require_once __DIR__ . '/../../utils/Logger.php';
 
 class LearningVideoService
 {
@@ -26,6 +27,8 @@ class LearningVideoService
             CURLOPT_CONNECTTIMEOUT => 3,
             CURLOPT_TIMEOUT => 6,
         ]);
+
+        Logger::info('EXTERNAL API YouTube search');
 
         $body = curl_exec($request);
         $status = curl_getinfo($request, CURLINFO_HTTP_CODE);
@@ -55,9 +58,10 @@ class LearningVideoService
 
     private function unavailable($reason)
     {
-        $entry = '[' . date('c') . '] ERROR LearningVideoService: ' . $reason . PHP_EOL;
-        error_log($entry, 3, __DIR__ . '/../../logs/error.log');
+        Logger::error('EXTERNAL API YouTube search failed: ' . $reason);
 
-        throw new ExternalServiceException('Video search is temporarily unavailable. Please try again later.');
+        throw new ExternalServiceException(
+            'Video search is temporarily unavailable. Please try again later.'
+        );
     }
 }
